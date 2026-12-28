@@ -1,5 +1,5 @@
 'use strict';
-const SEDES={'el-bosque':'Smart Fit CC El Bosque','llano-grande':'Smart Fit Llano Grande','plaza-yanuncay':'Smart Fit Plaza Yanuncay','la-primavera':'Smart Fit La Primavera','san-luis':'Smart Fit San Luis'};
+const SEDES={'el-bosque':'Smart Fit CC El Bosque','llano-grande':'Smart Fit Llano Grande'};
 const NOM='ECU.A3.5.2.F.03 Entrega de infraestructura · V04 borrador 2';
 const sede=new URLSearchParams(location.search).get('s'),CFG=window.CFG||{},ONLINE=!!(CFG.url&&CFG.key),app=document.getElementById('app');
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
