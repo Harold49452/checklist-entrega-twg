@@ -58,11 +58,11 @@ function pintar(){
  cierre(s)}
 function cierre(s){
  const e=$('#fin');if(e.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
- const falta=[s.resp<s.tot?pl(s.tot-s.resp,'ítem','ítems')+' sin responder':'',s.incom?s.incom+' «No» sin observación, responsable o fecha':'',s.crit?pl(s.crit,'ítem crítico','ítems críticos')+' en «No»':'',s.sinFoto?pl(s.sinFoto,'área','áreas')+' sin foto':''].filter(Boolean),fin=get('fin');
- if(!firmas&&!falta.length&&!firmada())firmas=['Construcción','Operaciones'].map(rol=>({rol,nombre:'',cargo:'',firma:''}));
- e.innerHTML=`<h3>Cierre de la entrega</h3>${firmada()?`<p><b>Entrega firmada · ${fmt(fin.fecha)}</b></p>${fin.firmas.map(f=>`<div class="firma"><span><b>${esc(f.rol)}:</b> ${esc(f.nombre)} · ${esc(f.cargo)}</span><img src="${esc(f.firma)}" alt="Firma"></div>`).join('')}<button type="button" class="g s" data-do="reabrir">Reabrir el checklist</button>`
- :falta.length?`<p>${s.crit?'<b>Entrega no firmada.</b> ':''}Para firmar falta: ${falta.join(' · ')}.</p>`
- :firmas.map((f,n)=>`<div class="firma"><b>Firma ${f.rol}</b><label>Nombre<input data-s="nombre" data-n="${n}" value="${esc(f.nombre)}"></label><label>Cargo<input data-s="cargo" data-n="${n}" value="${esc(f.cargo)}"></label><canvas width="600" height="180" data-pad="${n}" aria-label="Firmar aquí"></canvas><button type="button" class="g s" data-do="borrar" data-n="${n}">Borrar firma</button></div>`).join('')+'<button type="button" class="g" data-do="firmar">Firmar la entrega</button>'}
+ const fin=get('fin'),falta=!s.resp?'Marca los ítems antes de firmar.':s.incom?'Completa observación, responsable y fecha en '+pl(s.incom,'«No»','«No»')+' para firmar.':'';
+ const resumen=[s.no.length?pl(s.no.length,'pendiente','pendientes')+(s.crit?' ('+pl(s.crit,'crítico','críticos')+')':''):'',s.resp<s.tot?pl(s.tot-s.resp,'ítem','ítems')+' sin revisar':'',s.sinFoto?pl(s.sinFoto,'área','áreas')+' sin foto':''].filter(Boolean).join(' · ');
+ if(!firmas&&!firmada())firmas=['Entrega (Construcción)','Recibe (Operaciones)'].map(rol=>({rol,nombre:'',cargo:'',firma:''}));
+ e.innerHTML=`<h3>Cierre de la entrega</h3>${firmada()?`<p><b>Entrega firmada · ${fmt(fin.fecha)}</b></p><p class="note">${resumen||'Sin pendientes.'}</p>${fin.firmas.map(f=>`<div class="firma"><span><b>${esc(f.rol)}:</b> ${esc(f.nombre)} · ${esc(f.cargo)}</span><img src="${esc(f.firma)}" alt="Firma"></div>`).join('')}<button type="button" class="g s" data-do="reabrir">Reabrir el checklist</button>`
+ :`<p class="note">${falta||(resumen?'Se firma con: '+resumen+'.':'Sin pendientes.')}</p>`+firmas.map((f,n)=>`<div class="firma"><b>${f.rol}</b><label>Nombre<input data-s="nombre" data-n="${n}" value="${esc(f.nombre)}"></label><label>Cargo<input data-s="cargo" data-n="${n}" value="${esc(f.cargo)}"></label><canvas width="600" height="180" data-pad="${n}" aria-label="Firmar aquí"></canvas><button type="button" class="g s" data-do="borrar" data-n="${n}">Borrar firma</button></div>`).join('')+'<button type="button" class="g" data-do="firmar">Firmar la entrega</button>'}
  <button type="button" class="g s" data-do="pdf">Descargar PDF</button><p class="note" id="msg"></p>`;
  e.querySelectorAll('canvas').forEach(cv=>{const f=firmas[cv.dataset.pad],x=cv.getContext('2d');x.lineWidth=4;x.lineCap='round';if(f.firma){const im=new Image();im.onload=()=>x.drawImage(im,0,0);im.src=f.firma}
   let on=false;const pt=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)*cv.width/r.width,(ev.clientY-r.top)*cv.height/r.height]};
@@ -87,7 +87,7 @@ app.addEventListener('click',e=>{
  if(a==='pdf')pdf();
  else if(a==='borrar'){firmas[b.dataset.n].firma='';document.activeElement.blur();cierre(stats())}
  else if(a==='reabrir'){if(confirm('¿Reabrir el checklist? Se quitarán las firmas.')){firmas=null;set('fin',{estado:'en curso',firmas:[]})}}
- else if(a==='firmar'){if(!firmas.every(f=>f.nombre.trim()&&f.cargo.trim()&&f.firma)){$('#msg').textContent='Completa nombre, cargo y firma de los dos.';return}set('fin',{estado:'entregada',fecha:hoy(),firmas})}});
+ else if(a==='firmar'){const s=stats();if(!s.resp||s.incom){$('#msg').textContent=!s.resp?'Marca los ítems antes de firmar.':'Completa los «No» antes de firmar.';return}if(!firmas.every(f=>f.nombre.trim()&&f.cargo.trim()&&f.firma)){$('#msg').textContent='Completa nombre, cargo y firma de quien entrega y de quien recibe.';return}set('fin',{estado:'entregada',fecha:hoy(),firmas})}});
 app.addEventListener('input',e=>{const s=e.target.dataset.s;if(s&&firmas)firmas[e.target.dataset.n][s]=e.target.value});
 app.addEventListener('change',async e=>{
  const f=e.target.dataset.f;if(f){set(e.target.closest('.it').dataset.k,{[f]:e.target.value.trim()});return}
@@ -95,12 +95,12 @@ app.addEventListener('change',async e=>{
  const nuevas=[];for(const x of files){try{nuevas.push(await reducir(x))}catch(err){alert('No se pudo leer una foto.')}}
  pintarEstado();if(nuevas.length)set(k,{fotos:(get(k).fotos||[]).concat(nuevas)})});
 addEventListener('online',enviar);
-document.addEventListener('visibilitychange',async()=>{if(ONLINE&&!document.hidden&&$('#res')&&codigo){try{await traer();pintar()}catch(e){}}});
+document.addEventListener('visibilitychange',async()=>{if(ONLINE&&!document.hidden&&$('#res')){try{await traer();pintar()}catch(e){}}});
 function pedirCodigo(msg){
  app.innerHTML=`<p class="note"><a href="./">← Cambiar de local</a></p><h2>${esc(SEDES[sede])}</h2><form id="fc"><label>Código de acceso del local<input id="cod" autocomplete="off" autocapitalize="characters" required></label><button class="g">Entrar</button></form><p class="note">${esc(msg||'Te lo entrega Construcción.')}</p>`;
  $('#fc').onsubmit=async e=>{e.preventDefault();codigo=$('#cod').value.trim().toUpperCase();try{await traer();await guardarLocal();armar();pintarEstado();enviar()}catch(err){pedirCodigo(err.message==='codigo'?'Código incorrecto.':'No hay conexión. Intenta de nuevo.')}}}
 (async()=>{
  if(!SEDES[sede]){app.innerHTML='<h2>¿Qué local vas a recorrer?</h2>'+Object.entries(SEDES).map(([k,n])=>`<a class="sede" href="?s=${k}">${esc(n)}</a>`).join('');return}
  const g=await leer(LLAVE).catch(()=>null);if(g){R=g.R||{};COLA=g.COLA||{};codigo=g.codigo||''}
- if(ONLINE){if(!codigo){pedirCodigo();return}try{await traer()}catch(e){if(e.message==='codigo'){codigo='';pedirCodigo('El código cambió o no es válido.');return}}}
+ if(ONLINE){try{await traer()}catch(e){if(e.message==='codigo'){const habia=codigo;codigo='';pedirCodigo(habia?'El código cambió o no es válido.':'');return}}}
  armar();pintarEstado();enviar()})();
