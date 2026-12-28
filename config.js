@@ -1,3 +1,2 @@
-/* Modo de prueba mientras url y key estén vacíos: se guarda solo en el celular.
-   Al crear el proyecto de Supabase, pegar aquí la Project URL y la clave pública (anon / publishable). */
-window.CFG={url:'',key:''};
+/* Clave publica de Supabase: solo permite llamar las funciones que piden codigo de local. */
+window.CFG={url:'https://ayhtviygpxohgwhtllul.supabase.co',key:'sb_publishable_pb-d3Ae-643bNGabdOxk_w_Tif8C-zO'};

@@ -10,7 +10,8 @@ let R={},COLA={},codigo='',soloNo=false,abiertas=new Set(),firmas=null;
 const idb=new Promise((ok,ko)=>{const q=indexedDB.open('f03',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});
 const leer=async k=>{const d=await idb;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})};
 const poner=async(k,v)=>{const d=await idb;return new Promise((ok,ko)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error)})};
-const guardarLocal=()=>poner(sede,{R,COLA,codigo}).catch(()=>estado('⚠️ Este celular no pudo guardar. Libera espacio.'));
+const LLAVE=sede+(ONLINE?'|linea':''); /* lo anotado en modo de prueba no se sube */
+const guardarLocal=()=>poner(LLAVE,{R,COLA,codigo}).catch(()=>estado('⚠️ Este celular no pudo guardar. Libera espacio.'));
 function estado(t){const e=$('#estado');e.hidden=!t;e.textContent=t||''}
 /* ---- base en línea (Supabase, solo funciones con código de sede) ---- */
 async function rpc(fn,args){
@@ -100,6 +101,6 @@ function pedirCodigo(msg){
  $('#fc').onsubmit=async e=>{e.preventDefault();codigo=$('#cod').value.trim().toUpperCase();try{await traer();await guardarLocal();armar();pintarEstado();enviar()}catch(err){pedirCodigo(err.message==='codigo'?'Código incorrecto.':'No hay conexión. Intenta de nuevo.')}}}
 (async()=>{
  if(!SEDES[sede]){app.innerHTML='<h2>¿Qué local vas a recorrer?</h2>'+Object.entries(SEDES).map(([k,n])=>`<a class="sede" href="?s=${k}">${esc(n)}</a>`).join('');return}
- const g=await leer(sede).catch(()=>null);if(g){R=g.R||{};COLA=g.COLA||{};codigo=g.codigo||''}
+ const g=await leer(LLAVE).catch(()=>null);if(g){R=g.R||{};COLA=g.COLA||{};codigo=g.codigo||''}
  if(ONLINE){if(!codigo){pedirCodigo();return}try{await traer()}catch(e){if(e.message==='codigo'){codigo='';pedirCodigo('El código cambió o no es válido.');return}}}
  armar();pintarEstado();enviar()})();
